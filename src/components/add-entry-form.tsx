@@ -117,13 +117,17 @@ export function AddEntryForm({ today }: { today: string }) {
 
       <div className="space-y-1 sm:col-span-2">
         <label htmlFor="candidate_ref" className={labelClass}>
-          Candidate reference (optional)
+          Candidate name
+          <Required />
         </label>
         <input
           id="candidate_ref"
           name="candidate_ref"
           type="text"
-          placeholder="Candidate name or ID"
+          required
+          maxLength={120}
+          autoComplete="off"
+          placeholder="Candidate's full name"
           className={inputClass}
         />
       </div>

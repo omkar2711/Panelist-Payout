@@ -12,9 +12,6 @@ export async function addEntry(_prevState: unknown, formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not signed in." };
-  if (isTestPanelist(user.id)) {
-    return { error: "This is a test account, so interviews logged here aren't saved." };
-  }
 
   const interview_date = String(formData.get("interview_date") ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(interview_date)) {
@@ -40,8 +37,17 @@ export async function addEntry(_prevState: unknown, formData: FormData) {
   }
 
   const interview_type = String(formData.get("interview_type") ?? "") || null;
-  const candidate_ref = String(formData.get("candidate_ref") ?? "") || null;
+  const candidate_ref = String(formData.get("candidate_ref") ?? "").trim();
+  if (!candidate_ref) {
+    return { error: "Enter the candidate's name." };
+  }
   const notes = String(formData.get("notes") ?? "") || null;
+
+  // Checked after the form, so the test account shows the same messages a
+  // panelist would; its interviews are never stored.
+  if (isTestPanelist(user.id)) {
+    return { error: "This is a test account, so interviews logged here aren't saved." };
+  }
 
   // panelist_id is taken from the authenticated session, never from the
   // form, and the insert RLS policy also requires it to match auth.uid().
