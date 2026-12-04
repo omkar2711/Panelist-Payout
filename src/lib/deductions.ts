@@ -24,8 +24,17 @@ export type PaymentRecord = {
 // What a payout for interviews worth `gross` adds up to, given the vendor's choices.
 export type PayoutChoice = { deduct: boolean; recover: boolean; customAmount: number | null };
 
+// Panelists whose September full payout is not recovered: the vendor wrote
+// their adjustment off on 30 Nov 2026 (Himanshu Agrawal ₹400, Shrikant More ₹850).
+export const RECOVERY_WAIVED_PANELISTS = new Set([
+  "97a506a5-a86a-48a2-9068-fce2cc9019c4",
+  "deaf3f41-54d3-419b-bab8-bbf0ac9b74df",
+]);
+
 // What is still to be recovered from a panelist for payouts made in full.
+// `payments` are one panelist's payments.
 export function recoverableFor(payments: PaymentRecord[]) {
+  if (payments.some((p) => RECOVERY_WAIVED_PANELISTS.has(p.panelist_id))) return 0;
   const paidInFull = payments.filter((p) => p.paid_in_full).reduce((sum, p) => sum + p.amount, 0);
   const recovered = payments.reduce((sum, p) => sum + p.recovery_amount, 0);
   return Math.max(0, round2(round2(paidInFull * PAYOUT_DEDUCTION_RATE) - recovered));
@@ -75,7 +84,9 @@ export function cashPaidByEntry(
     const amount = entry.amount ?? 0;
     if (payment.paid_in_full) {
       cash.set(entry.id, amount);
-      inFull.push({ id: entry.id, panelist_id: entry.panelist_id, date: entry.interview_date, amount });
+      // Written off: paid in full for good, nothing more to recover.
+      if (RECOVERY_WAIVED_PANELISTS.has(entry.panelist_id)) settled.add(entry.id);
+      else inFull.push({ id: entry.id, panelist_id: entry.panelist_id, date: entry.interview_date, amount });
     } else {
       const gross = grossOf.get(payment.id) ?? 0;
       const outlay = payment.amount + payment.recovery_amount;
